@@ -1,4 +1,6 @@
+import { FaWhatsapp } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
+import ContactList from '../components/ContactList';
 import {
   Atom, Server, Route, Database, CreditCard, Globe, Container,
   Search, ShieldCheck, Wallet, Truck, ArrowRight,
@@ -31,26 +33,26 @@ export default function AboutPage() {
       <section className="text-center">
         <img src="/logo.png" alt={`${BRAND_NAME} logo`} className="mx-auto h-24 w-24 object-contain" />
         <h1 className="mt-4 text-4xl font-bold tracking-tight">
-          About <span className="text-indigo-600">{BRAND_NAME}</span>
+          About <span className="text-[#FF6B00]">{BRAND_NAME}</span>
         </h1>
         <p lang="bn" className="mt-3 text-lg text-slate-600">{TAGLINE}</p>
-        <p className="mt-1 text-sm text-slate-400">Your choice, our responsibility to deliver.</p>
       </section>
 
       {/* Story */}
       <section className="mx-auto mt-12 max-w-3xl text-center">
         <h2 className="text-2xl font-bold">Our story</h2>
-        <p className="mt-4 leading-relaxed text-slate-600">
-          {BRAND_NAME} is a full-stack e-commerce platform built end to end by a single developer,
-          from the React storefront to the API, the database, online payments and deployment.
-          Customers can browse and search products, fill a cart, pay by card or on delivery, and
-          follow their orders. Shop admins manage products and orders from a dedicated panel.
+        <p lang="bn" className="mt-4 leading-relaxed text-slate-600">
+          একটি সহজ বিশ্বাস থেকেই ME Mart-এর যাত্রা শুরু—প্রতিটি নারীই এমন শালীন ও রুচিশীল পোশাকের দাবিদার, যা প্রতিদিনের ব্যস্ততায় দেবে সর্বোচ্চ আরাম, স্বস্তি এবং আভিজাত্য। প্রিমিয়াম মানের কাপড় আর স্নিগ্ধ ডিজাইনের সমন্বয়ে পর্দাকে আরও সহজ ও সুন্দর করে তোলার ছোট্ট একটি স্বপ্ন থেকেই আজকের এই প্ল্যাটফর্ম।
         </p>
-        <p className="mt-4 leading-relaxed text-slate-600">
-          The whole stack is packaged with Docker and served through Nginx, so it runs the same on
-          a laptop or on a server. It is a hands-on project that shows how all the pieces of a
-          modern online shop fit together.
+        <p lang="bn" className="mt-4 leading-relaxed text-slate-600">
+          আমাদের প্রতিটি কালেকশন অত্যন্ত যত্ন ও ভালোবাসার সাথে বাছাই করা। ME Mart শুধু পণ্য পৌঁছে দেয় না, বরং প্রতিটি নারীর প্রতিদিনের আত্মবিশ্বাস ও স্নিগ্ধতার বিশ্বস্ত সঙ্গী হয়ে থাকতে চায়।
         </p>
+      </section>
+
+      {/* Contact */}
+      <section className="mx-auto mt-12 max-w-xl rounded-2xl border border-[#B76E79]/40 bg-white p-6 shadow-sm">
+        <h2 className="mb-4 text-center text-2xl font-bold text-[#9E5863]">Contact Us</h2>
+        <ContactList className="text-slate-700" />
       </section>
 
       {/* Features */}
@@ -96,14 +98,14 @@ export default function AboutPage() {
         <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
           <div className="h-24 bg-gradient-to-r from-indigo-600 via-indigo-500 to-sky-500" />
 
-          <div className="-mt-14 flex flex-col items-center gap-6 px-6 pb-10 text-center md:flex-row md:items-end md:text-left">
+          <div className="-mt-14 flex flex-col items-center gap-6 px-6 pb-10 text-center md:flex-row md:items-start md:text-left">
             <img
               src="/developer.jpg"
               alt={`${DEVELOPER_NAME}, developer of ${BRAND_NAME}`}
               className="h-36 w-36 shrink-0 rounded-full object-cover shadow-lg ring-4 ring-white"
             />
 
-            <div className="flex-1 md:pb-2">
+            <div className="flex-1 md:pt-16">
               <p className="text-sm font-medium uppercase tracking-wide text-indigo-600">Meet the developer</p>
               <h2 className="mt-1 text-2xl font-bold">Developed by {DEVELOPER_NAME}</h2>
               <p className="mt-1 font-medium text-slate-500">DevOps Engineer</p>
@@ -129,6 +131,14 @@ export default function AboutPage() {
                   className="inline-flex items-center gap-2 rounded-lg bg-[#0A66C2] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#084e96]"
                 >
                   <LinkedinIcon size={18} /> LinkedIn
+                </a>
+                <a
+                  href="https://wa.me/8801845759793"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-green-800"
+                >
+                  <FaWhatsapp size={18} /> WhatsApp
                 </a>
               </div>
             </div>

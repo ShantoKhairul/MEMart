@@ -6,7 +6,7 @@ import { useCart } from '../context/CartContext';
 import { BRAND_NAME, TAGLINE } from '../utils/brand';
 
 const base = 'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition';
-const linkClass = ({ isActive }) => `${base} ${isActive ? 'bg-white text-[#D81B60]' : 'text-white hover:bg-white/15'}`;
+const linkClass = ({ isActive }) => `${base} ${isActive ? 'bg-white text-[#B76E79]' : 'text-white hover:bg-white/15'}`;
 
 export default function Navbar() {
   const { user, isAdmin, logout } = useAuth();
@@ -44,13 +44,13 @@ export default function Navbar() {
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-[#D81B60] text-white shadow-md">
+    <header className="sticky top-0 z-40 bg-[#B76E79] text-white shadow-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
         <Link to="/" onClick={close} className="flex min-w-0 items-center gap-3">
           <img src="/logo.png" alt={`${BRAND_NAME} logo`} className="h-10 w-10 shrink-0 rounded-lg bg-white object-cover" />
           <span className="flex min-w-0 flex-col">
-            <span className="text-lg font-bold leading-tight">{BRAND_NAME}</span>
-            <span lang="bn" className="truncate text-[11px] leading-snug">{TAGLINE}</span>
+            <span className="text-lg font-bold leading-tight text-[#FFA800]">{BRAND_NAME}</span>
+            <span lang="bn" className="truncate text-[11px] leading-snug text-white">{TAGLINE}</span>
           </span>
         </Link>
         <nav className="hidden items-center gap-1 lg:flex">

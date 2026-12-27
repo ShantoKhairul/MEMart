@@ -10,3 +10,9 @@ export const formatPrice = (amount) => `৳ ${formatter.format(amount ?? 0)}`;
 
 export const formatDate = (iso) =>
   new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+export const PAYMENT_LABELS = {
+  COD: 'Cash on Delivery',
+  STRIPE: 'Card (Stripe)',
+  BKASH: 'bKash',
+  NAGAD: 'Nagad',
+};

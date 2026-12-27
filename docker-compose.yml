@@ -1,12 +1,12 @@
 services:
   mongodb:
     image: mongo:latest
-    container_name: khairulmart-mongo
+    container_name: memart-mongo
     restart: unless-stopped
     volumes:
       - mongo-data:/data/db
     networks:
-      - khairulmart-net
+      - memart-net
 
   backend:
     build:
@@ -14,8 +14,8 @@ services:
       dockerfile: Dockerfile
       args:
         APP_DIR: applications/node-app/src/ecommerce-api
-    image: shantokhairul/khairulmart-backend:v1
-    container_name: khairulmart-backend
+    image: shantokhairul/memart-backend:v1
+    container_name: memart-backend
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -28,7 +28,7 @@ services:
     depends_on:
       - mongodb
     networks:
-      - khairulmart-net
+      - memart-net
 
   frontend:
     build:
@@ -36,19 +36,19 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_URL: http://localhost:3000/api
-    image: shantokhairul/khairulmart-frontend:v1
-    container_name: khairulmart-frontend
+    image: shantokhairul/memart-frontend:v1
+    container_name: memart-frontend
     restart: unless-stopped
     ports:
       - "8080:80"
     depends_on:
       - backend
     networks:
-      - khairulmart-net
+      - memart-net
 
 volumes:
   mongo-data:
 
 networks:
-  khairulmart-net:
+  memart-net:
     driver: bridge

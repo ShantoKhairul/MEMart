@@ -1,7 +1,7 @@
 const Product = require('../models/Product');
 
 // Whitelist: never pass req.body straight to the database (mass assignment)
-const FIELDS = ['name', 'description', 'price', 'category', 'stock', 'image', 'discountPrice', 'rating', 'isFlashSale'];
+const FIELDS = ['name', 'description', 'price', 'category', 'stock', 'image', 'discountPrice', 'rating', 'isFlashSale', 'specifications'];
 
 const pickFields = (body) => {
   const data = {};

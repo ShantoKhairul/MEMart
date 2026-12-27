@@ -1,14 +1,16 @@
+import { FaWhatsapp } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { BRAND_NAME, TAGLINE, DEVELOPER_NAME, GITHUB_URL, LINKEDIN_URL } from '../utils/brand';
 import { GithubIcon, LinkedinIcon } from './SocialIcons';
+import ContactList from './ContactList';
 
 const links = [['/', 'Store'], ['/cart', 'Cart'], ['/orders', 'My Orders'], ['/about', 'About Us']];
-const socials = [[GITHUB_URL, 'GitHub', GithubIcon], [LINKEDIN_URL, 'LinkedIn', LinkedinIcon]];
+const socials = [[GITHUB_URL, 'GitHub', GithubIcon], [LINKEDIN_URL, 'LinkedIn', LinkedinIcon], ['https://wa.me/8801845759793', 'WhatsApp', FaWhatsapp]];
 
 export default function Footer() {
   return (
     <footer className="bg-[#3B5978] text-white">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-3">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-2 lg:grid-cols-4">
         <div>
           <Link to="/" className="inline-flex items-center gap-3">
             <img src="/logo.png" alt={`${BRAND_NAME} logo`} className="h-12 w-12 rounded-lg bg-white object-cover" />
@@ -24,6 +26,11 @@ export default function Footer() {
               <li key={to}><Link to={to} className="text-slate-200 hover:text-white hover:underline">{label}</Link></li>
             ))}
           </ul>
+        </div>
+
+        <div>
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide">Contact Us</h3>
+          <ContactList className="text-slate-200" />
         </div>
 
         <div className="md:justify-self-end">

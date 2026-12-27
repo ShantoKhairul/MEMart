@@ -5,6 +5,15 @@ const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="#e5e7eb"/></svg>'
 );
 
+// One row of the details table, e.g. { label: 'Fabric', value: 'Georgette' }
+const specificationSchema = new mongoose.Schema(
+  {
+    label: { type: String, required: true, trim: true },
+    value: { type: String, required: true, trim: true },
+  },
+  { _id: false }
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: [true, 'Product name is required'], trim: true },
@@ -28,6 +37,7 @@ const productSchema = new mongoose.Schema(
     },
     rating: { type: Number, default: 4.7, min: 1, max: 5 },
     isFlashSale: { type: Boolean, default: false },
+    specifications: { type: [specificationSchema], default: [] },
   },
   { timestamps: true, id: false, toJSON: { virtuals: true } }
 );

@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import MessengerButton from './components/MessengerButton';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 import Home from './pages/StorePage';
@@ -12,6 +13,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import AboutPage from './pages/AboutPage';
 import CartPage from './pages/CartPage';
+import ProductDetailsPage from './pages/ProductDetailsPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import OrdersPage from './pages/OrdersPage';
 import AdminPage from './pages/AdminPage';
@@ -66,6 +68,7 @@ export default function App() {
                 {/* Public */}
                 <Route path="/" element={<Home />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/product/:id" element={<ProductDetailsPage />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
                 <Route path="/payment-cancelled" element={<PaymentCancelled />} />
@@ -82,6 +85,7 @@ export default function App() {
               </Routes>
             </main>
             <Footer />
+            <MessengerButton />
           </div>
         </CartProvider>
       </AuthProvider>

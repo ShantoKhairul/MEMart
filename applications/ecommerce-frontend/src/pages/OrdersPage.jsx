@@ -4,7 +4,7 @@ import { Loader2, PackageOpen, CheckCircle2, RefreshCw } from 'lucide-react';
 import api from '../api/axios';
 import { useCart } from '../context/CartContext';
 import StatusBadge from '../components/StatusBadge';
-import { formatPrice, formatDate, getErrorMessage } from '../utils/helpers';
+import { formatPrice, formatDate, getErrorMessage, PAYMENT_LABELS } from '../utils/helpers';
 
 export default function OrdersPage() {
   const location = useLocation();
@@ -110,10 +110,21 @@ export default function OrdersPage() {
                   ))}
                 </ul>
 
+                {order.deliveryArea && (
+                  <p className="mt-3 text-sm text-slate-600">
+                    Delivery ({order.deliveryArea === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'}): {formatPrice(order.deliveryCharge)}
+                  </p>
+                )}
+
                 {/* Footer */}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm text-slate-500">
-                    {order.paymentMethod === 'COD' ? 'Cash on Delivery' : 'Card (Stripe)'}
+                    {PAYMENT_LABELS[order.paymentMethod]}
+                    {order.transactionId && (
+                      <span className="ml-2 rounded bg-[#B76E79]/10 px-2 py-0.5 font-mono text-[#9E5863]">
+                        TrxID: {order.transactionId}
+                      </span>
+                    )}
                   </p>
 
                   <div className="flex items-center gap-4">

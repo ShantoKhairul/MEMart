@@ -2,11 +2,21 @@ import { useState, useEffect, useCallback } from 'react';
 import { Loader2, Pencil, Trash2, Plus, Save, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../api/axios';
 import StatusBadge from '../components/StatusBadge';
-import { formatPrice, formatDate, getErrorMessage } from '../utils/helpers';
+import { formatPrice, formatDate, getErrorMessage, PAYMENT_LABELS } from '../utils/helpers';
+import { HIJAB_CATEGORIES } from '../utils/brand';
 
 const ORDER_STATUSES = ['processing', 'shipped', 'delivered', 'cancelled'];
 const PAGE_SIZE = 10;
-const emptyForm = { name: '', description: '', price: '', category: '', stock: '', image: '', discountPrice: '', rating: '', isFlashSale: false };
+// Pre-filled for new products. Check them before saving: customers see these.
+const DEFAULT_SPECS = [
+  { label: 'Fabric', value: 'Soft Georgette' },
+  { label: 'Size / Dimension', value: '72 x 30 inches' },
+  { label: 'Coverage', value: 'Full Coverage' },
+  { label: 'Color', value: '' },
+  { label: 'Origin', value: '' },
+  { label: 'Care Instruction', value: '' },
+];
+const emptyForm = { name: '', description: '', price: '', category: '', stock: '', image: '', discountPrice: '', rating: '', isFlashSale: false, specifications: DEFAULT_SPECS };
 const inputClass =
   'w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
 
@@ -48,6 +58,10 @@ function ProductsTab() {
     setForm({ ...form, [name]: type === 'checkbox' ? checked : value });
   };
 
+  const setSpecs = (specifications) => setForm({ ...form, specifications });
+  const changeSpec = (index, key, value) =>
+    setSpecs(form.specifications.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
+
   const resetForm = () => {
     setForm(emptyForm);
     setEditingId(null);
@@ -64,6 +78,10 @@ function ProductsTab() {
       discountPrice: product.discountPrice ?? '',
       rating: product.rating || '',
       isFlashSale: !!product.isFlashSale,
+      // Products without details get the labels only, so nothing is claimed by accident
+      specifications: product.specifications?.length
+        ? product.specifications.map(({ label, value }) => ({ label, value }))
+        : DEFAULT_SPECS.map(({ label }) => ({ label, value: '' })),
     });
     setEditingId(product._id);
     setFormMessage(null);
@@ -87,6 +105,10 @@ function ProductsTab() {
       discountPrice: form.discountPrice === '' ? null : Number(form.discountPrice),
       rating: form.rating === '' ? undefined : Number(form.rating),
       isFlashSale: form.isFlashSale,
+      // Rows left half empty are not saved
+      specifications: form.specifications
+        .map((row) => ({ label: row.label.trim(), value: row.value.trim() }))
+        .filter((row) => row.label && row.value),
     };
 
     try {
@@ -148,7 +170,12 @@ function ProductsTab() {
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Category</label>
-            <input name="category" value={form.category} onChange={handleChange} required className={inputClass} />
+            <select name="category" value={form.category} onChange={handleChange} required className={inputClass}>
+              <option value="">Select Hijab Category</option>
+              {HIJAB_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Price (৳)</label>
@@ -193,6 +220,25 @@ function ProductsTab() {
             />
           </div>
         </div>
+
+        <fieldset className="mt-5">
+          <legend className="mb-2 text-sm font-medium text-slate-700">Product Details / Specifications</legend>
+          <div className="space-y-2">
+            {form.specifications.map((row, i) => (
+              <div key={i} className="flex gap-2">
+                <input value={row.label} onChange={(e) => changeSpec(i, 'label', e.target.value)} placeholder="Label" aria-label="Detail label" className={inputClass} />
+                <input value={row.value} onChange={(e) => changeSpec(i, 'value', e.target.value)} placeholder="Value" aria-label="Detail value" className={inputClass} />
+                <button type="button" onClick={() => setSpecs(form.specifications.filter((_, n) => n !== i))} aria-label="Remove row" className="px-2 text-red-500">
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <button type="button" onClick={() => setSpecs([...form.specifications, { label: '', value: '' }])}
+            className="mt-2 flex items-center gap-1 text-sm font-medium text-[#9E5863] hover:underline">
+            <Plus size={14} /> Add row
+          </button>
+        </fieldset>
 
         <div className="mt-5 flex gap-3">
           <button
@@ -254,7 +300,7 @@ function ProductsTab() {
                           onClick={() => startEdit(product)}
                           className="flex items-center gap-1 text-indigo-600 hover:underline"
                         >
-                          <Pencil size={14} /> Edit
+                          <Pencil size={14} /> Edit Price / Details
                         </button>
                         <button
                           onClick={() => handleDelete(product)}
@@ -317,6 +363,29 @@ function OrdersTab() {
       .catch((err) => setError(getErrorMessage(err)))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleManualPayment = async (order, action) => {
+    const question =
+      action === 'verify'
+        ? `Did you receive ${formatPrice(order.totalAmount)} with TrxID ${order.transactionId}?`
+        : 'Reject this payment? The order will be cancelled and stock restored.';
+    if (!window.confirm(question)) return;
+
+    setError('');
+    setUpdatingId(order._id);
+    try {
+      const { data } = await api.put(`/orders/${order._id}/manual-payment`, { action });
+      setOrders((prev) =>
+        prev.map((o) =>
+          o._id === order._id ? { ...o, orderStatus: data.orderStatus, paymentStatus: data.paymentStatus } : o
+        )
+      );
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const handleStatusChange = async (order, newStatus) => {
     if (newStatus === order.orderStatus) return;
@@ -390,9 +459,41 @@ function OrdersTab() {
                 {order.items.map((i) => `${i.name} × ${i.quantity}`).join(', ')}
               </p>
 
+              {order.deliveryArea && (
+                  <p className="mt-3 text-sm text-slate-600">
+                    Delivery ({order.deliveryArea === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'}): {formatPrice(order.deliveryCharge)}
+                  </p>
+                )}
+
+              {order.transactionId && (
+                <div className="mt-3 rounded-xl border border-[#B76E79]/40 bg-[#B76E79]/10 p-3 text-sm">
+                  <p className="font-semibold text-[#9E5863]">{PAYMENT_LABELS[order.paymentMethod]} payment</p>
+                  <p>Sender: <span className="font-mono font-semibold">{order.senderNumber}</span></p>
+                  <p>TrxID: <span className="font-mono font-semibold">{order.transactionId}</span></p>
+                  {order.paymentStatus === 'pending' && order.orderStatus !== 'cancelled' && (
+                    <div className="mt-2 flex gap-2">
+                      <button
+                        onClick={() => handleManualPayment(order, 'verify')}
+                        disabled={updatingId === order._id}
+                        className="rounded-lg bg-[#B76E79] px-3 py-1.5 font-medium text-white hover:bg-[#9E5863] disabled:opacity-60"
+                      >
+                        Verify Payment
+                      </button>
+                      <button
+                        onClick={() => handleManualPayment(order, 'reject')}
+                        disabled={updatingId === order._id}
+                        className="rounded-lg border border-red-300 bg-white px-3 py-1.5 font-medium text-red-600 disabled:opacity-60"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <div className="text-sm text-slate-500">
-                  {order.paymentMethod === 'COD' ? 'Cash on Delivery' : 'Card (Stripe)'} ·{' '}
+                  {PAYMENT_LABELS[order.paymentMethod]} ·{' '}
                   <span className="text-base font-bold text-slate-900">{formatPrice(order.totalAmount)}</span>
                 </div>
 

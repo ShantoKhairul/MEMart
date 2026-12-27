@@ -13,6 +13,8 @@ const getStripe = () => {
   return stripeClient;
 };
 
+const MANUAL_METHODS = ['BKASH', 'NAGAD'];
+const DELIVERY_CHARGES = { inside_dhaka: 70, outside_dhaka: 130 }; // Taka
 const ORDER_STATUSES = ['processing', 'shipped', 'delivered', 'cancelled'];
 
 // ---------------------------------------------------------------------------
@@ -56,9 +58,33 @@ const clearCart = (userId) => Cart.updateOne({ user: userId }, { items: [] });
 const checkout = async (req, res) => {
   try {
     const { paymentMethod } = req.body;
+    const { deliveryArea } = req.body;
 
-    if (!['COD', 'STRIPE'].includes(paymentMethod)) {
-      return res.status(400).json({ message: "paymentMethod must be 'COD' or 'STRIPE'" });
+    // The charge is decided here, never taken from the browser
+    if (!Object.hasOwn(DELIVERY_CHARGES, deliveryArea)) {
+      return res.status(400).json({ message: 'Choose a delivery location: inside or outside Dhaka' });
+    }
+    const deliveryCharge = DELIVERY_CHARGES[deliveryArea];
+
+    if (!['COD', 'STRIPE', ...MANUAL_METHODS].includes(paymentMethod)) {
+      return res.status(400).json({ message: "paymentMethod must be 'COD', 'STRIPE', 'BKASH' or 'NAGAD'" });
+    }
+
+    const manualDetails = {};
+    if (MANUAL_METHODS.includes(paymentMethod)) {
+      const senderNumber = String(req.body.senderNumber || '').trim();
+      const transactionId = String(req.body.transactionId || '').trim().toUpperCase();
+
+      if (!/^01[3-9][0-9]{8}$/.test(senderNumber)) {
+        return res.status(400).json({ message: 'Enter a valid 11-digit sender number (01XXXXXXXXX)' });
+      }
+      if (!/^[A-Z0-9]{8,12}$/.test(transactionId)) {
+        return res.status(400).json({ message: 'Enter a valid Transaction ID (8-12 letters and numbers)' });
+      }
+      if (await Order.exists({ transactionId })) {
+        return res.status(409).json({ message: 'This Transaction ID has already been used' });
+      }
+      Object.assign(manualDetails, { senderNumber, transactionId });
     }
 
     // 1. Load the cart with full product data
@@ -87,11 +113,11 @@ const checkout = async (req, res) => {
       quantity: item.quantity,
     }));
     // Round to 2 decimals to avoid floating-point surprises like 0.30000000000000004
-    const totalAmount =
-      Math.round(orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0) * 100) / 100;
+    const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    const totalAmount = Math.round((subtotal + deliveryCharge) * 100) / 100;
 
     // ------------------------- COD -------------------------
-    if (paymentMethod === 'COD') {
+    if (paymentMethod !== 'STRIPE') { // COD, bKash, Nagad
       // Deduct stock FIRST. If it fails, no order is created.
       const stockOk = await deductStock(orderItems);
       if (!stockOk) {
@@ -104,12 +130,18 @@ const checkout = async (req, res) => {
           user: req.user._id,
           items: orderItems,
           totalAmount,
-          paymentMethod: 'COD',
+          deliveryArea,
+          deliveryCharge,
+          paymentMethod,
+          ...manualDetails,
           paymentStatus: 'pending', // cash is collected on delivery
           stockDeducted: true,
         });
       } catch (err) {
         await restoreStock(orderItems); // order failed, so give the stock back
+        if (err.code === 11000) {
+          return res.status(409).json({ message: 'This Transaction ID has already been used' });
+        }
         throw err;
       }
 
@@ -129,6 +161,8 @@ const checkout = async (req, res) => {
       user: req.user._id,
       items: orderItems,
       totalAmount,
+      deliveryArea,
+      deliveryCharge,
       paymentMethod: 'STRIPE',
       paymentStatus: 'pending',
     });
@@ -136,7 +170,7 @@ const checkout = async (req, res) => {
     try {
       const session = await stripe.checkout.sessions.create({
         mode: 'payment',
-        line_items: orderItems.map((item) => ({
+        line_items: [...orderItems, { name: 'Delivery charge', price: deliveryCharge, quantity: 1 }].map((item) => ({
           price_data: {
             currency: 'bdt', // change if your Stripe account supports another currency
             product_data: { name: item.name },
@@ -299,6 +333,15 @@ const updateOrderStatus = async (req, res) => {
       order.paymentStatus = 'paid';
     }
 
+    // Never ship a bKash / Nagad order before the money is confirmed
+    if (
+      MANUAL_METHODS.includes(order.paymentMethod) &&
+      order.paymentStatus !== 'paid' &&
+      ['shipped', 'delivered'].includes(orderStatus)
+    ) {
+      return res.status(400).json({ message: 'Verify the payment before shipping this order' });
+    }
+
     order.orderStatus = orderStatus;
     await order.save();
     res.json(order);
@@ -308,4 +351,43 @@ const updateOrderStatus = async (req, res) => {
   }
 };
 
-module.exports = { checkout, verifyPayment, getMyOrders, getAllOrders, updateOrderStatus };
+// @route   PUT /api/orders/:id/manual-payment     body: { "action": "verify" | "reject" }
+// @access  Admin
+const reviewManualPayment = async (req, res) => {
+  try {
+    const { action } = req.body;
+    if (!['verify', 'reject'].includes(action)) {
+      return res.status(400).json({ message: "action must be 'verify' or 'reject'" });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    const changes =
+      action === 'verify'
+        ? { paymentStatus: 'paid' }
+        : { paymentStatus: 'failed', orderStatus: 'cancelled', stockDeducted: false };
+
+    // One atomic step, so two clicks can't restore the stock twice
+    const previous = await Order.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        paymentMethod: { $in: MANUAL_METHODS },
+        paymentStatus: 'pending',
+        orderStatus: { $ne: 'cancelled' },
+      },
+      changes
+    );
+    if (!previous) {
+      return res.status(400).json({ message: 'This order has no payment waiting for review' });
+    }
+    if (action === 'reject' && previous.stockDeducted) await restoreStock(previous.items);
+
+    res.json(await Order.findById(req.params.id));
+  } catch (error) {
+    console.error('Review manual payment error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+module.exports = { checkout, verifyPayment, getMyOrders, getAllOrders, updateOrderStatus, reviewManualPayment };

@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Truck, Banknote, BadgeCheck, RotateCcw, Search, Loader2 } from 'lucide-react';
 import api from '../api/axios';
-import { useAuth } from '../context/AuthContext';
-import { useCart } from '../context/CartContext';
+import useProductActions from '../hooks/useProductActions';
 import ProductCard from '../components/ProductCard';
 import { getErrorMessage } from '../utils/helpers';
 
@@ -16,9 +14,7 @@ const TRUST = [
 ];
 
 export default function StorePage() {
-  const { user } = useAuth();
-  const { addToCart } = useCart();
-  const navigate = useNavigate();
+  const { handleAdd, handleOrderNow, addingId, toast } = useProductActions();
 
   const [catalog, setCatalog] = useState([]); // for category pills and flash deals
   const [products, setProducts] = useState([]);
@@ -29,8 +25,6 @@ export default function StorePage() {
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [addingId, setAddingId] = useState(null);
-  const [toast, setToast] = useState('');
 
   useEffect(() => {
     api.get('/products', { params: { limit: 100 } })
@@ -55,26 +49,12 @@ export default function StorePage() {
     return () => { ignore = true; };
   }, [page, search, category]);
 
-  const handleAdd = async (product) => {
-    if (!user) return navigate('/login', { state: { from: '/' } });
-    setAddingId(product._id);
-    try {
-      await addToCart(product._id, 1);
-      setToast(`${product.name} added to cart`);
-    } catch (err) {
-      setToast(getErrorMessage(err));
-    } finally {
-      setAddingId(null);
-      setTimeout(() => setToast(''), 2500);
-    }
-  };
-
   const categories = [...new Set(catalog.map((p) => p.category))].sort();
   const deals = catalog.filter((p) => p.isFlashSale === true && (!category || p.category === category));
 
   const grid = (list) => (
     <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-      {list.map((p) => <ProductCard key={p._id} product={p} onAdd={handleAdd} adding={addingId === p._id} />)}
+      {list.map((p) => <ProductCard key={p._id} product={p} onAdd={handleAdd} onOrderNow={handleOrderNow} adding={addingId === p._id} />)}
     </div>
   );
 
@@ -82,11 +62,10 @@ export default function StorePage() {
     <div className="min-h-screen bg-gray-100">
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         {/* Hero banner */}
-        <section className="rounded-2xl px-6 py-10 sm:px-10 sm:py-14 bg-[#D84315] text-white">
-          <h1 className="text-3xl font-bold sm:text-4xl">Big deals, every day</h1>
-          <p lang="bn" className="mt-2">পছন্দ আপনার, পৌঁছে দেওয়ার দায়িত্ব আমাদের</p>
+        <section className="rounded-2xl px-6 py-10 sm:px-10 sm:py-14 bg-[#B76E79] text-white">
+          <h1 className="text-3xl font-bold sm:text-4xl">Premium Hijab & Modest Collection</h1>
           <button onClick={() => document.getElementById('all-products')?.scrollIntoView({ behavior: 'smooth' })}
-            className="mt-5 rounded-lg bg-white px-5 py-2.5 font-semibold text-[#D84315]">
+            className="mt-5 rounded-lg bg-white px-5 py-2.5 font-semibold text-[#B76E79]">
             Shop now
           </button>
         </section>
@@ -95,7 +74,7 @@ export default function StorePage() {
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {TRUST.map(([Icon, title]) => (
             <div key={title} className="flex items-center gap-3 rounded-xl bg-white p-4 text-sm font-medium shadow-sm">
-              <Icon size={24} className="shrink-0 text-[#D81B60]" /> {title}
+              <Icon size={24} className="shrink-0 text-[#B76E79]" /> {title}
             </div>
           ))}
         </section>
@@ -103,14 +82,14 @@ export default function StorePage() {
         <div className="relative">
           <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input value={searchInput} onChange={(e) => setSearchInput(e.target.value)} placeholder="Search products..."
-            className="w-full rounded-xl bg-white py-3 pl-10 pr-4 shadow-sm outline-none focus:ring-2 focus:ring-[#D81B60]" />
+            className="w-full rounded-xl bg-white py-3 pl-10 pr-4 shadow-sm outline-none focus:ring-2 focus:ring-[#B76E79]" />
         </div>
 
         {/* Category pills */}
         <div className="flex flex-wrap gap-2">
           {['', ...categories].map((c) => (
             <button key={c || 'all'} onClick={() => { setCategory(c); setPage(1); }}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium ${category === c ? 'bg-[#D81B60] text-white' : 'bg-white text-gray-600'}`}>
+              className={`rounded-full px-4 py-1.5 text-sm font-medium ${category === c ? 'bg-[#B76E79] text-white' : 'bg-white text-gray-600'}`}>
               {c || 'All'}
             </button>
           ))}
@@ -126,7 +105,7 @@ export default function StorePage() {
         <section id="all-products" className="scroll-mt-20">
           <h2 className="mb-3 text-xl font-bold">Just For You (All Products)</h2>
           {loading ? (
-            <Loader2 size={36} className="mx-auto my-16 animate-spin text-[#D81B60]" />
+            <Loader2 size={36} className="mx-auto my-16 animate-spin text-[#B76E79]" />
           ) : error ? (
             <p className="rounded-xl bg-red-50 p-6 text-center text-red-600">{error}</p>
           ) : products.length === 0 ? (
@@ -144,7 +123,7 @@ export default function StorePage() {
       </div>
 
       {toast && (
-        <div role="status" className="fixed bottom-6 right-6 z-50 rounded-xl bg-gray-900 px-4 py-3 text-sm text-white shadow-lg">{toast}</div>
+        <div role="status" className="fixed bottom-24 right-6 z-[70] rounded-xl bg-gray-900 px-4 py-3 text-sm text-white shadow-lg">{toast}</div>
       )}
     </div>
   );
