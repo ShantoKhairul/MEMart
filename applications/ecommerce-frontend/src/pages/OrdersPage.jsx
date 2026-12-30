@@ -51,7 +51,7 @@ export default function OrdersPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-32 text-indigo-600">
+      <div className="flex justify-center py-32 text-brand-dark">
         <Loader2 size={36} className="animate-spin" />
       </div>
     );
@@ -72,7 +72,7 @@ export default function OrdersPage() {
         <div className="rounded-2xl border border-dashed border-slate-300 py-20 text-center">
           <PackageOpen size={40} className="mx-auto text-slate-300" />
           <p className="mt-3 text-slate-500">You haven&apos;t placed any orders yet.</p>
-          <Link to="/" className="mt-4 inline-block font-medium text-indigo-600 hover:underline">
+          <Link to="/" className="mt-4 inline-block font-medium text-brand-dark hover:underline">
             Start shopping
           </Link>
         </div>
@@ -132,7 +132,7 @@ export default function OrdersPage() {
                       <button
                         onClick={() => handleVerify(order)}
                         disabled={verifyingId === order._id}
-                        className="flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline disabled:opacity-50"
+                        className="flex items-center gap-1.5 text-sm font-medium text-brand-dark hover:underline disabled:opacity-50"
                       >
                         <RefreshCw size={14} className={verifyingId === order._id ? 'animate-spin' : ''} />
                         Check payment status

@@ -1,24 +1,29 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Trash2, Loader2, ShoppingCart, Banknote, CreditCard, Package } from 'lucide-react';
+import { Trash2, Loader2, ShoppingCart, Banknote, Package } from 'lucide-react';
 import api from '../api/axios';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { formatPrice, getErrorMessage } from '../utils/helpers';
 import { DELIVERY_AREAS } from '../utils/delivery';
-import { cartMessage, openMessenger } from '../utils/messenger';
-import { FaFacebookMessenger } from 'react-icons/fa6';
 
 // Replace these with your real Send Money numbers
 const PAYMENT_NUMBERS = {
-  BKASH: { label: 'bKash', number: '01707717963' },
-  NAGAD: { label: 'Nagad', number: '01707717963' },
+  BKASH: { label: 'bKash', number: '01707717400' },
+  NAGAD: { label: 'Nagad', number: '01707717400' },
 };
 
 export default function CartPage() {
   const { items, totalPrice, loading, removeFromCart, refreshCart } = useCart();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const [customer, setCustomer] = useState({ customerName: user?.name ?? '', phone: '', address: '' });
+  const update = (field) => (e) => {
+    setCustomer({ ...customer, [field]: e.target.value });
+    setError('');
+  };
   const [removingId, setRemovingId] = useState(null);
-  const [checkingOut, setCheckingOut] = useState(null); // null | 'COD' | 'STRIPE'
+  const [checkingOut, setCheckingOut] = useState(null); // null | 'COD' | 'BKASH' | 'NAGAD'
   const [error, setError] = useState('');
   const [showManual, setShowManual] = useState(false);
   const [manualMethod, setManualMethod] = useState('BKASH');
@@ -49,23 +54,31 @@ export default function CartPage() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    const delivery = {
+      customerName: customer.customerName.trim(),
+      phone: customer.phone.trim(),
+      address: customer.address.trim(),
+    };
+    let problem = '';
+    if (delivery.customerName.length < 2) problem = 'Please enter your name.';
+    else if (!/^01[3-9][0-9]{8}$/.test(delivery.phone)) problem = 'Please enter a valid 11-digit phone number.';
+    else if (delivery.address.length < 10) problem = 'Please enter your full delivery address.';
+    if (problem) {
+      setError(problem);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     setError('');
     setCheckingOut(paymentMethod);
     try {
-      // We only send the payment method. The server reads the cart and the real
-      // prices itself, so the browser can never choose its own price.
-      const { data } = await api.post('/orders/checkout', { paymentMethod, deliveryArea, ...details });
+      // The server reads the cart and the real prices itself,
+      // so the browser can never choose its own price.
+      const { data } = await api.post('/orders/checkout', { paymentMethod, deliveryArea, ...delivery, ...details });
 
-      if (paymentMethod === 'STRIPE') {
-        // Leave our site and go to Stripe's hosted payment page.
-        // (A full page change, not React Router, because it's an external URL.)
-        window.location.href = data.sessionUrl;
-        return; // keep the button in its loading state while the browser navigates
-      }
-
-      // COD: the backend already deducted stock and emptied the cart
+      // The backend has saved the order, deducted stock and emptied the cart
       await refreshCart();
-      navigate('/orders', { state: { justOrdered: true } });
+      if (paymentMethod === 'COD') navigate('/order-confirmation', { state: { order: data } });
+      else navigate('/orders', { state: { justOrdered: true } });
     } catch (err) {
       // e.g. "Not enough stock for "Phone". Available: 2"
       setError(getErrorMessage(err));
@@ -75,7 +88,7 @@ export default function CartPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-32 text-indigo-600">
+      <div className="flex justify-center py-32 text-brand-dark">
         <Loader2 size={36} className="animate-spin" />
       </div>
     );
@@ -91,7 +104,7 @@ export default function CartPage() {
         <p className="mt-2 text-slate-500">Looks like you haven&apos;t added anything yet.</p>
         <Link
           to="/"
-          className="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-2.5 font-medium text-white hover:bg-indigo-700"
+          className="mt-6 inline-block rounded-lg bg-brand px-5 py-2.5 font-medium text-white hover:bg-brand-dark"
         >
           Browse products
         </Link>
@@ -150,10 +163,32 @@ export default function CartPage() {
               </div>
             </div>
           ))}
+
+          <fieldset disabled={busy} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold">Delivery details</h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium">
+                Your name
+                <input value={customer.customerName} onChange={update('customerName')} autoComplete="name" maxLength={80}
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal outline-none focus:border-brand" />
+              </label>
+              <label className="text-sm font-medium">
+                Phone number
+                <input type="tel" value={customer.phone} onChange={update('phone')} autoComplete="tel" maxLength={11} placeholder="01XXXXXXXXX"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal outline-none focus:border-brand" />
+              </label>
+              <label className="text-sm font-medium sm:col-span-2">
+                Full delivery address
+                <textarea value={customer.address} onChange={update('address')} autoComplete="street-address" rows={3} maxLength={300}
+                  placeholder="House, road, area, district"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-normal outline-none focus:border-brand" />
+              </label>
+            </div>
+          </fieldset>
         </div>
 
         {/* Summary */}
-        <div className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:sticky lg:top-24">
+        <div className="h-fit rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="mb-4 text-lg font-semibold">Order summary</h2>
 
           <div className="flex justify-between text-sm text-slate-600">
@@ -193,15 +228,6 @@ export default function CartPage() {
           </div>
 
           <div className="mt-6 space-y-3">
-            <button
-              onClick={() => handleCheckout('STRIPE')}
-              disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 font-medium text-white transition hover:bg-indigo-700 disabled:opacity-60"
-            >
-              {checkingOut === 'STRIPE' ? <Loader2 size={18} className="animate-spin" /> : <CreditCard size={18} />}
-              Pay with Card (Stripe)
-            </button>
-
             <button
               onClick={() => handleCheckout('COD')}
               disabled={busy}
@@ -298,18 +324,6 @@ export default function CartPage() {
                 </button>
               </form>
             )}
-
-            <button
-              type="button"
-              onClick={() => {
-                if (!area) return setError('Please choose your delivery location first.');
-                openMessenger(cartMessage(items, totalPrice, area));
-              }}
-              disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#0084FF] bg-white py-3 font-medium text-[#0064D1] disabled:opacity-60"
-            >
-              <FaFacebookMessenger size={18} /> Order Directly via Messenger
-            </button>
           </div>
 
           <p className="mt-4 text-xs text-slate-400">

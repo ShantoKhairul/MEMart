@@ -17,6 +17,8 @@ import ProductDetailsPage from './pages/ProductDetailsPage';
 import PaymentSuccessPage from './pages/PaymentSuccessPage';
 import OrdersPage from './pages/OrdersPage';
 import AdminPage from './pages/AdminPage';
+import OrderListPage from './pages/OrderListPage';
+import OrderConfirmationPage from './pages/OrderConfirmationPage';
 
 // With a footer full of links, React Router would open the next page still scrolled
 // to the bottom. This jumps back to the top on every page change.
@@ -36,7 +38,7 @@ const PaymentCancelled = () => (
     <p className="mt-2 text-slate-500">You were not charged. Your cart is still saved.</p>
     <Link
       to="/cart"
-      className="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-2.5 font-medium text-white hover:bg-indigo-700"
+      className="mt-6 inline-block rounded-lg bg-brand px-5 py-2.5 font-medium text-white hover:bg-brand-dark"
     >
       Back to cart
     </Link>
@@ -47,7 +49,7 @@ const NotFound = () => (
   <div className="mx-auto max-w-md px-4 py-24 text-center">
     <h1 className="text-4xl font-bold">404</h1>
     <p className="mt-2 text-slate-500">This page doesn&apos;t exist.</p>
-    <Link to="/" className="mt-4 inline-block font-medium text-indigo-600 hover:underline">
+    <Link to="/" className="mt-4 inline-block font-medium text-brand-dark hover:underline">
       Back to store
     </Link>
   </div>
@@ -61,7 +63,7 @@ export default function App() {
         <CartProvider>
           {/* flex-col + min-h-screen + flex-1 on <main> pushes the footer to the bottom
               even on short pages (like an empty cart) */}
-          <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+          <div className="flex min-h-screen flex-col bg-cream text-slate-900">
             <Navbar />
             <main className="flex-1">
               <Routes>
@@ -76,10 +78,13 @@ export default function App() {
                 {/* Logged-in users */}
                 <Route path="/cart" element={<ProtectedRoute><CartPage /></ProtectedRoute>} />
                 <Route path="/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
+                <Route path="/order-confirmation" element={<ProtectedRoute><OrderConfirmationPage /></ProtectedRoute>} />
                 <Route path="/payment-success" element={<ProtectedRoute><PaymentSuccessPage /></ProtectedRoute>} />
 
                 {/* Admins only */}
                 <Route path="/admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
+
+                <Route path="/order-list" element={<AdminRoute><OrderListPage /></AdminRoute>} />
 
                 <Route path="*" element={<NotFound />} />
               </Routes>

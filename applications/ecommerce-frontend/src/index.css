@@ -4,4 +4,18 @@
    so English and Bengali look consistent everywhere. */
 @theme {
   --font-sans: "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Playfair Display", "Noto Serif Bengali", ui-serif, Georgia, serif;
+
+  --color-brand: #B76E79;
+  --color-brand-dark: #9E5863;
+  --color-cream: #FBF7F4;
+  --color-plum: #3D2A30;
+}
+
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-heading);
+    font-variant-numeric: lining-nums;
+  }
 }

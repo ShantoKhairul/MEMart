@@ -45,7 +45,7 @@ export default function PaymentSuccessPage() {
       <div className="w-full rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
         {status === 'loading' && (
           <>
-            <Loader2 size={48} className="mx-auto animate-spin text-indigo-600" />
+            <Loader2 size={48} className="mx-auto animate-spin text-brand-dark" />
             <h1 className="mt-4 text-xl font-bold">Confirming your payment...</h1>
             <p className="mt-1 text-sm text-slate-500">Please don&apos;t close this page.</p>
           </>
@@ -72,7 +72,7 @@ export default function PaymentSuccessPage() {
 
             <Link
               to="/orders"
-              className="mt-6 block rounded-lg bg-indigo-600 py-3 font-medium text-white hover:bg-indigo-700"
+              className="mt-6 block rounded-lg bg-brand py-3 font-medium text-white hover:bg-brand-dark"
             >
               View My Orders
             </Link>
@@ -86,11 +86,11 @@ export default function PaymentSuccessPage() {
             <p className="mt-2 text-sm text-slate-500">{message}</p>
             <button
               onClick={verify}
-              className="mt-6 w-full rounded-lg bg-indigo-600 py-3 font-medium text-white hover:bg-indigo-700"
+              className="mt-6 w-full rounded-lg bg-brand py-3 font-medium text-white hover:bg-brand-dark"
             >
               Check again
             </button>
-            <Link to="/orders" className="mt-3 block text-sm font-medium text-indigo-600 hover:underline">
+            <Link to="/orders" className="mt-3 block text-sm font-medium text-brand-dark hover:underline">
               Go to My Orders
             </Link>
           </>
@@ -103,7 +103,7 @@ export default function PaymentSuccessPage() {
             <p className="mt-2 text-sm text-slate-500">{message}</p>
             <Link
               to="/orders"
-              className="mt-6 block rounded-lg bg-indigo-600 py-3 font-medium text-white hover:bg-indigo-700"
+              className="mt-6 block rounded-lg bg-brand py-3 font-medium text-white hover:bg-brand-dark"
             >
               View My Orders
             </Link>

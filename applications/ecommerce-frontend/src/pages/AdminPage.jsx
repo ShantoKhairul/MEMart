@@ -1,11 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Loader2, Pencil, Trash2, Plus, Save, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import api from '../api/axios';
-import StatusBadge from '../components/StatusBadge';
-import { formatPrice, formatDate, getErrorMessage, PAYMENT_LABELS } from '../utils/helpers';
+import { formatPrice, getErrorMessage } from '../utils/helpers';
 import { HIJAB_CATEGORIES } from '../utils/brand';
+import { shrinkPhoto } from '../utils/image';
 
-const ORDER_STATUSES = ['processing', 'shipped', 'delivered', 'cancelled'];
 const PAGE_SIZE = 10;
 // Pre-filled for new products. Check them before saving: customers see these.
 const DEFAULT_SPECS = [
@@ -18,7 +17,7 @@ const DEFAULT_SPECS = [
 ];
 const emptyForm = { name: '', description: '', price: '', category: '', stock: '', image: '', discountPrice: '', rating: '', isFlashSale: false, specifications: DEFAULT_SPECS };
 const inputClass =
-  'w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
+  'w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20';
 
 /* ------------------------------------------------------------------ */
 /* Products tab: create / edit form + product list                     */
@@ -35,6 +34,22 @@ function ProductsTab() {
   const [saving, setSaving] = useState(false);
   const [formMessage, setFormMessage] = useState(null); // { type: 'success' | 'error', text }
   const [deletingId, setDeletingId] = useState(null);
+
+  const [file, setFile] = useState(null); // photo picked but not yet uploaded
+  const [preview, setPreview] = useState('');
+  const fileInput = useRef(null);
+
+  const clearFile = () => {
+    setFile(null);
+    if (fileInput.current) fileInput.current.value = '';
+  };
+
+  useEffect(() => {
+    if (!file) { setPreview(''); return undefined; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url); // free the memory
+  }, [file]);
 
   const loadProducts = useCallback(async () => {
     try {
@@ -65,6 +80,7 @@ function ProductsTab() {
   const resetForm = () => {
     setForm(emptyForm);
     setEditingId(null);
+    clearFile();
   };
 
   const startEdit = (product) => {
@@ -85,6 +101,7 @@ function ProductsTab() {
     });
     setEditingId(product._id);
     setFormMessage(null);
+    clearFile();
     window.scrollTo({ top: 0, behavior: 'smooth' }); // bring the form into view
   };
 
@@ -112,6 +129,15 @@ function ProductsTab() {
     };
 
     try {
+      if (file) {
+        const data = new FormData();
+        data.append('image', await shrinkPhoto(file));
+        const res = await api.post('/products/upload', data);
+        payload.image = res.data.imageUrl;
+        // Remember it, so trying again after a form error doesn't upload twice
+        setForm((current) => ({ ...current, image: res.data.imageUrl }));
+        clearFile();
+      }
       if (wasEditing) {
         await api.put(`/products/${editingId}`, payload);
       } else {
@@ -192,8 +218,23 @@ function ProductsTab() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-sm font-medium text-slate-700">Image URL (optional)</label>
-            <input type="text" name="image" value={form.image} onChange={handleChange} className={inputClass} />
+            <span className="mb-1 block text-sm font-medium text-slate-700">Product photo</span>
+            <div className="flex items-start gap-4">
+              <div className="flex aspect-[3/4] w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-cream text-center text-xs text-slate-400">
+                {preview || form.image ? (
+                  <img src={preview || form.image} alt="Product preview" className="h-full w-full object-cover" />
+                ) : 'No photo'}
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <input ref={fileInput} type="file" accept="image/*" aria-label="Product Image File"
+                  onChange={(e) => setFile(e.target.files[0] ?? null)}
+                  className="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-4 file:py-2 file:font-medium file:text-white hover:file:bg-brand-dark" />
+                <label className="block text-xs text-slate-500">
+                  Or paste an image URL (optional)
+                  <input type="text" name="image" value={form.image} onChange={handleChange} disabled={!!file} className={`${inputClass} mt-1 text-sm disabled:bg-slate-100`} />
+                </label>
+              </div>
+            </div>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">Discount price (৳, optional)</label>
@@ -244,7 +285,7 @@ function ProductsTab() {
           <button
             type="submit"
             disabled={saving}
-            className="flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="flex items-center gap-2 rounded-lg bg-brand px-5 py-2.5 font-medium text-white hover:bg-brand-dark disabled:opacity-60"
           >
             {saving ? <Loader2 size={18} className="animate-spin" /> : editingId ? <Save size={18} /> : <Plus size={18} />}
             {editingId ? 'Save changes' : 'Add product'}
@@ -268,7 +309,7 @@ function ProductsTab() {
         {listError && <div className="m-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{listError}</div>}
 
         {loading ? (
-          <div className="flex justify-center py-16 text-indigo-600">
+          <div className="flex justify-center py-16 text-brand-dark">
             <Loader2 size={32} className="animate-spin" />
           </div>
         ) : products.length === 0 ? (
@@ -288,9 +329,17 @@ function ProductsTab() {
               <tbody className="divide-y divide-slate-100">
                 {products.map((product) => (
                   <tr key={product._id} className="hover:bg-slate-50">
-                    <td className="px-6 py-3 font-medium">{product.name}</td>
+                    <td className="px-6 py-3 font-medium">
+                      <span className="flex items-center gap-3">
+                        <img src={product.image} alt="" className="h-12 w-9 shrink-0 rounded object-cover" />
+                        {product.name}
+                      </span>
+                    </td>
                     <td className="px-6 py-3 text-slate-600">{product.category}</td>
-                    <td className="px-6 py-3">{formatPrice(product.price)}</td>
+                    <td className="whitespace-nowrap px-6 py-3">
+                      {formatPrice(product.finalPrice ?? product.price)}
+                      {product.finalPrice < product.price && <span className="ml-2 text-xs text-slate-400 line-through">{formatPrice(product.price)}</span>}
+                    </td>
                     <td className={`px-6 py-3 ${product.stock === 0 ? 'font-medium text-red-500' : ''}`}>
                       {product.stock}
                     </td>
@@ -298,7 +347,7 @@ function ProductsTab() {
                       <div className="flex justify-end gap-3">
                         <button
                           onClick={() => startEdit(product)}
-                          className="flex items-center gap-1 text-indigo-600 hover:underline"
+                          className="flex items-center gap-1 text-brand-dark hover:underline"
                         >
                           <Pencil size={14} /> Edit Price / Details
                         </button>
@@ -347,199 +396,11 @@ function ProductsTab() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Orders tab: every customer's orders + status dropdown               */
-/* ------------------------------------------------------------------ */
-function OrdersTab() {
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [updatingId, setUpdatingId] = useState(null);
-
-  useEffect(() => {
-    api
-      .get('/orders')
-      .then(({ data }) => setOrders(data))
-      .catch((err) => setError(getErrorMessage(err)))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const handleManualPayment = async (order, action) => {
-    const question =
-      action === 'verify'
-        ? `Did you receive ${formatPrice(order.totalAmount)} with TrxID ${order.transactionId}?`
-        : 'Reject this payment? The order will be cancelled and stock restored.';
-    if (!window.confirm(question)) return;
-
-    setError('');
-    setUpdatingId(order._id);
-    try {
-      const { data } = await api.put(`/orders/${order._id}/manual-payment`, { action });
-      setOrders((prev) =>
-        prev.map((o) =>
-          o._id === order._id ? { ...o, orderStatus: data.orderStatus, paymentStatus: data.paymentStatus } : o
-        )
-      );
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
-  const handleStatusChange = async (order, newStatus) => {
-    if (newStatus === order.orderStatus) return;
-
-    // Cancelling is permanent on the backend, so ask first
-    if (newStatus === 'cancelled') {
-      const refundNote =
-        order.paymentMethod === 'STRIPE' && order.paymentStatus === 'paid'
-          ? '\n\nThis order was paid by card. You must also refund it in the Stripe dashboard.'
-          : '';
-      const ok = window.confirm(
-        `Cancel this order? Stock will be restored and a cancelled order cannot be changed again.${refundNote}`
-      );
-      if (!ok) return; // the dropdown is controlled, so it snaps back to the old value
-    }
-
-    setError('');
-    setUpdatingId(order._id);
-    try {
-      const { data } = await api.put(`/orders/${order._id}/status`, { orderStatus: newStatus });
-      // The response's "user" field is just an id (not populated), so we only copy
-      // the two fields that can change and keep the customer's name/email we already have.
-      setOrders((prev) =>
-        prev.map((o) =>
-          o._id === order._id ? { ...o, orderStatus: data.orderStatus, paymentStatus: data.paymentStatus } : o
-        )
-      );
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setUpdatingId(null);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20 text-indigo-600">
-        <Loader2 size={32} className="animate-spin" />
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      {error && <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">{error}</div>}
-
-      {orders.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-slate-300 py-20 text-center text-slate-500">
-          No orders yet.
-        </p>
-      ) : (
-        <div className="space-y-4">
-          {orders.map((order) => (
-            <div key={order._id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-mono text-sm font-semibold">#{order._id.slice(-8).toUpperCase()}</p>
-                  <p className="text-sm text-slate-600">
-                    {order.user?.name ?? 'Deleted user'}
-                    {order.user?.email && <span className="text-slate-400"> · {order.user.email}</span>}
-                  </p>
-                  <p className="text-xs text-slate-400">{formatDate(order.createdAt)}</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <StatusBadge status={order.paymentStatus} label="Payment" />
-                  <StatusBadge status={order.orderStatus} label="Order" />
-                </div>
-              </div>
-
-              <p className="mt-3 text-sm text-slate-600">
-                {order.items.map((i) => `${i.name} × ${i.quantity}`).join(', ')}
-              </p>
-
-              {order.deliveryArea && (
-                  <p className="mt-3 text-sm text-slate-600">
-                    Delivery ({order.deliveryArea === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'}): {formatPrice(order.deliveryCharge)}
-                  </p>
-                )}
-
-              {order.transactionId && (
-                <div className="mt-3 rounded-xl border border-[#B76E79]/40 bg-[#B76E79]/10 p-3 text-sm">
-                  <p className="font-semibold text-[#9E5863]">{PAYMENT_LABELS[order.paymentMethod]} payment</p>
-                  <p>Sender: <span className="font-mono font-semibold">{order.senderNumber}</span></p>
-                  <p>TrxID: <span className="font-mono font-semibold">{order.transactionId}</span></p>
-                  {order.paymentStatus === 'pending' && order.orderStatus !== 'cancelled' && (
-                    <div className="mt-2 flex gap-2">
-                      <button
-                        onClick={() => handleManualPayment(order, 'verify')}
-                        disabled={updatingId === order._id}
-                        className="rounded-lg bg-[#B76E79] px-3 py-1.5 font-medium text-white hover:bg-[#9E5863] disabled:opacity-60"
-                      >
-                        Verify Payment
-                      </button>
-                      <button
-                        onClick={() => handleManualPayment(order, 'reject')}
-                        disabled={updatingId === order._id}
-                        className="rounded-lg border border-red-300 bg-white px-3 py-1.5 font-medium text-red-600 disabled:opacity-60"
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                <div className="text-sm text-slate-500">
-                  {PAYMENT_LABELS[order.paymentMethod]} ·{' '}
-                  <span className="text-base font-bold text-slate-900">{formatPrice(order.totalAmount)}</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {updatingId === order._id && <Loader2 size={16} className="animate-spin text-indigo-600" />}
-                  <select
-                    value={order.orderStatus}
-                    onChange={(e) => handleStatusChange(order, e.target.value)}
-                    disabled={updatingId === order._id || order.orderStatus === 'cancelled'}
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm capitalize outline-none focus:border-indigo-500 disabled:bg-slate-100 disabled:text-slate-400"
-                  >
-                    {ORDER_STATUSES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Page with two tabs                                                  */
-/* ------------------------------------------------------------------ */
 export default function AdminPage() {
-  const [tab, setTab] = useState('products');
-
-  const tabClass = (name) =>
-    `rounded-lg px-4 py-2 text-sm font-medium transition ${
-      tab === name ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 border border-slate-300 hover:bg-slate-50'
-    }`;
-
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="mb-6 text-3xl font-bold">Admin Panel</h1>
-
-      <div className="mb-6 flex gap-2">
-        <button className={tabClass('products')} onClick={() => setTab('products')}>Products</button>
-        <button className={tabClass('orders')} onClick={() => setTab('orders')}>Orders</button>
-      </div>
-
-      {tab === 'products' ? <ProductsTab /> : <OrdersTab />}
+      <h1 className="mb-6 text-3xl font-bold">Manage Products</h1>
+      <ProductsTab />
     </div>
   );
 }

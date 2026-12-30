@@ -6,7 +6,7 @@ import { getErrorMessage } from '../utils/helpers';
 import { BRAND_NAME } from '../utils/brand';
 
 const inputClass =
-  'w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100';
+  'w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand focus:ring-2 focus:ring-brand/20';
 
 export default function Register() {
   const { user, register } = useAuth();
@@ -115,7 +115,7 @@ export default function Register() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2.5 font-medium text-white transition hover:bg-indigo-700 disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand py-2.5 font-medium text-white transition hover:bg-brand-dark disabled:opacity-60"
           >
             {loading && <Loader2 size={18} className="animate-spin" />}
             {loading ? 'Creating account...' : 'Register'}
@@ -124,7 +124,7 @@ export default function Register() {
 
         <p className="mt-6 text-center text-sm text-slate-500">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-indigo-600 hover:underline">
+          <Link to="/login" className="font-medium text-brand-dark hover:underline">
             Login
           </Link>
         </p>

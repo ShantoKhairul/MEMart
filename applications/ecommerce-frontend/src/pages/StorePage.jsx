@@ -59,15 +59,21 @@ export default function StorePage() {
   );
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-cream">
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
-        {/* Hero banner */}
-        <section className="rounded-2xl px-6 py-10 sm:px-10 sm:py-14 bg-[#B76E79] text-white">
-          <h1 className="text-3xl font-bold sm:text-4xl">Premium Hijab & Modest Collection</h1>
-          <button onClick={() => document.getElementById('all-products')?.scrollIntoView({ behavior: 'smooth' })}
-            className="mt-5 rounded-lg bg-white px-5 py-2.5 font-semibold text-[#B76E79]">
-            Shop now
-          </button>
+        {/* Hero banner. Put the client's photo at public/hero.jpg */}
+        <section className="grid overflow-hidden rounded-3xl bg-[#F3E3E3] md:grid-cols-2">
+          <div className="flex flex-col items-start justify-center px-6 py-10 sm:px-10">
+            <h1 className="text-3xl font-bold leading-tight text-plum sm:text-5xl">Premium Hijab & Modest Collection</h1>
+            <p lang="bn" className="mt-4 text-lg text-plum/80">শালীনতায় সৌন্দর্য, প্রতিদিনের আরামে।</p>
+            <button onClick={() => document.getElementById('all-products')?.scrollIntoView({ behavior: 'smooth' })}
+              className="mt-6 rounded-full bg-brand px-7 py-3 font-semibold text-white hover:bg-brand-dark">
+              Shop Collection
+            </button>
+          </div>
+          <img src="/hero.jpg" alt="ME Mart hijab collection"
+            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/products/Zafran-Kuci-Hijab-1.jpg'; }}
+            className="h-80 w-full object-cover object-top md:h-[28rem]" />
         </section>
 
         {/* Trust strip */}

@@ -1,8 +1,11 @@
 export const BRAND_NAME = 'ME Mart';
 export const TAGLINE = 'কেনাকাটায় আপনার বিশ্বস্ত সঙ্গী';
 export const DEVELOPER_NAME = 'Khairul Islam';
-export const GITHUB_URL = 'https://github.com';
-export const LINKEDIN_URL = 'https://linkedin.com';
+export const DEVELOPER_ROLE = 'Full-Stack & DevOps Engineer';
+export const GITHUB_URL = 'https://github.com/ShantoKhairul';
+export const LINKEDIN_URL = 'https://www.linkedin.com/in/khairul-islam-a2ba12433/';
+export const DEVELOPER_WHATSAPP = '01845759793';
+export const DEVELOPER_WHATSAPP_URL = 'https://wa.me/8801845759793';
 
 export const HIJAB_CATEGORIES = [
   'Ruhani Kani Hijab',

@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource/noto-sans-bengali/400.css';
 import '@fontsource/noto-sans-bengali/500.css';
 import '@fontsource/noto-sans-bengali/700.css';
+import '@fontsource/playfair-display/latin-600.css';
+import '@fontsource/playfair-display/latin-700.css';
+import '@fontsource/noto-serif-bengali/bengali-600.css';
+import '@fontsource/noto-serif-bengali/bengali-700.css';
 import './index.css';
 import App from './App.jsx';
 

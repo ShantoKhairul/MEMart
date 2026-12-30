@@ -9,6 +9,8 @@ services:
       - memart-net
 
   backend:
+    volumes:
+      - uploads-data:/app/uploads
     build:
       context: .
       dockerfile: Dockerfile
@@ -22,6 +24,9 @@ services:
     env_file:
       - ./applications/node-app/src/ecommerce-api/.env
     environment:
+      # Order alerts: fill these in the .env file next to this file
+      - FB_PAGE_ACCESS_TOKEN=${FB_PAGE_ACCESS_TOKEN:-}
+      - FB_ADMIN_PSID=${FB_ADMIN_PSID:-}
       - PORT=3000
       - MONGO_URI=mongodb://mongodb:27017/ecommerce_db
       - CLIENT_URL=http://localhost:8080
@@ -35,7 +40,7 @@ services:
       context: ./applications/ecommerce-frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: http://localhost:3000/api
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api}
     image: shantokhairul/memart-frontend:v1
     container_name: memart-frontend
     restart: unless-stopped
@@ -47,6 +52,7 @@ services:
       - memart-net
 
 volumes:
+  uploads-data:
   mongo-data:
 
 networks:

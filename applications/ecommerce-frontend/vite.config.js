@@ -4,5 +4,5 @@ import tailwindcss from '@tailwindcss/vite'; // Tailwind v4 runs as a Vite plugi
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { port: 5173 },
+  server: { port: 5173, proxy: { '/uploads': 'http://localhost:3000' } },
 });

@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "description": "Beginner-friendly E-Commerce backend (Express + MongoDB)",
   "main": "dist/server.js",
-    "scripts": {
-    "build": "rm -rf dist && mkdir -p dist && cp -r config controllers middleware models routes server.js dist/",
+  "scripts": {
+    "build": "rm -rf dist && mkdir -p dist && cp -r config controllers middleware models routes utils server.js dist/",
     "start": "node dist/server.js",
     "seed": "node seed.js"
   },
@@ -16,6 +16,7 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
     "stripe": "^23.4.0"
   }
 }

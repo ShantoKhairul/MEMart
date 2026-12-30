@@ -3,6 +3,7 @@ const Stripe = require('stripe');
 const Cart = require('../models/Cart');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const { sendOrderToMessenger } = require('../utils/messengerNotifier');
 
 // Create the Stripe client only when it is first needed.
 // WHY: if you only use COD and have no Stripe key yet, the app still starts.
@@ -52,7 +53,7 @@ const deductStock = async (items) => {
 const clearCart = (userId) => Cart.updateOne({ user: userId }, { items: [] });
 
 // ---------------------------------------------------------------------------
-// @route   POST /api/orders/checkout     body: { "paymentMethod": "COD" | "STRIPE" }
+// @route   POST /api/orders/checkout     body: { paymentMethod: COD | BKASH | NAGAD, customerName, phone, address, deliveryArea }
 // @access  Logged-in users
 // ---------------------------------------------------------------------------
 const checkout = async (req, res) => {
@@ -66,8 +67,24 @@ const checkout = async (req, res) => {
     }
     const deliveryCharge = DELIVERY_CHARGES[deliveryArea];
 
-    if (!['COD', 'STRIPE', ...MANUAL_METHODS].includes(paymentMethod)) {
-      return res.status(400).json({ message: "paymentMethod must be 'COD', 'STRIPE', 'BKASH' or 'NAGAD'" });
+    // Card payment is no longer offered ('STRIPE' remains only on old orders)
+    if (!['COD', ...MANUAL_METHODS].includes(paymentMethod)) {
+      return res.status(400).json({ message: "paymentMethod must be 'COD', 'BKASH' or 'NAGAD'" });
+    }
+
+    const text = (value) => (typeof value === 'string' ? value.trim() : '');
+    const customerName = text(req.body.customerName);
+    const phone = text(req.body.phone);
+    const address = text(req.body.address);
+
+    if (customerName.length < 2 || customerName.length > 80) {
+      return res.status(400).json({ message: 'Enter your full name' });
+    }
+    if (!/^01[3-9][0-9]{8}$/.test(phone)) {
+      return res.status(400).json({ message: 'Enter a valid 11-digit phone number (01XXXXXXXXX)' });
+    }
+    if (address.length < 10 || address.length > 300) {
+      return res.status(400).json({ message: 'Enter your full delivery address (10-300 characters)' });
     }
 
     const manualDetails = {};
@@ -116,85 +133,40 @@ const checkout = async (req, res) => {
     const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
     const totalAmount = Math.round((subtotal + deliveryCharge) * 100) / 100;
 
-    // ------------------------- COD -------------------------
-    if (paymentMethod !== 'STRIPE') { // COD, bKash, Nagad
-      // Deduct stock FIRST. If it fails, no order is created.
-      const stockOk = await deductStock(orderItems);
-      if (!stockOk) {
-        return res.status(400).json({ message: 'Some items just went out of stock. Please review your cart.' });
-      }
-
-      let order;
-      try {
-        order = await Order.create({
-          user: req.user._id,
-          items: orderItems,
-          totalAmount,
-          deliveryArea,
-          deliveryCharge,
-          paymentMethod,
-          ...manualDetails,
-          paymentStatus: 'pending', // cash is collected on delivery
-          stockDeducted: true,
-        });
-      } catch (err) {
-        await restoreStock(orderItems); // order failed, so give the stock back
-        if (err.code === 11000) {
-          return res.status(409).json({ message: 'This Transaction ID has already been used' });
-        }
-        throw err;
-      }
-
-      await clearCart(req.user._id);
-      return res.status(201).json(order);
+    // Deduct stock FIRST. If it fails, no order is created.
+    const stockOk = await deductStock(orderItems);
+    if (!stockOk) {
+      return res.status(400).json({ message: 'Some items just went out of stock. Please review your cart.' });
     }
 
-    // ------------------------- STRIPE -------------------------
-    const stripe = getStripe();
-    if (!stripe) {
-      return res.status(500).json({ message: 'Stripe is not configured on the server' });
-    }
-
-    // Create the order as 'pending'. Stock is NOT deducted and the cart is NOT
-    // cleared yet: that happens only after payment is confirmed (verify-payment).
-    const order = await Order.create({
-      user: req.user._id,
-      items: orderItems,
-      totalAmount,
-      deliveryArea,
-      deliveryCharge,
-      paymentMethod: 'STRIPE',
-      paymentStatus: 'pending',
-    });
-
+    let order;
     try {
-      const session = await stripe.checkout.sessions.create({
-        mode: 'payment',
-        line_items: [...orderItems, { name: 'Delivery charge', price: deliveryCharge, quantity: 1 }].map((item) => ({
-          price_data: {
-            currency: 'bdt', // change if your Stripe account supports another currency
-            product_data: { name: item.name },
-            unit_amount: Math.round(item.price * 100), // Stripe wants the smallest unit (cents)
-          },
-          quantity: item.quantity,
-        })),
-        client_reference_id: order._id.toString(),
-        metadata: { orderId: order._id.toString() },
-        // Stripe replaces {CHECKOUT_SESSION_ID} with the real session id
-        success_url: `${process.env.CLIENT_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${process.env.CLIENT_URL}/payment-cancelled`,
+      order = await Order.create({
+        user: req.user._id,
+        items: orderItems,
+        totalAmount,
+        deliveryArea,
+        deliveryCharge,
+        customerName,
+        phone,
+        address,
+        paymentMethod,
+        ...manualDetails,
+        paymentStatus: 'pending', // cash is collected on delivery
+        stockDeducted: true,
       });
-
-      order.stripeSessionId = session.id;
-      await order.save();
-
-      return res.status(201).json({ order, sessionUrl: session.url });
-    } catch (stripeError) {
-      // Stripe failed, so don't leave a useless pending order behind
-      await Order.findByIdAndDelete(order._id);
-      console.error('Stripe error:', stripeError.message);
-      return res.status(502).json({ message: 'Could not create the Stripe checkout session' });
+    } catch (err) {
+      await restoreStock(orderItems); // order failed, so give the stock back
+      if (err.code === 11000) {
+        return res.status(409).json({ message: 'This Transaction ID has already been used' });
+      }
+      throw err;
     }
+
+    sendOrderToMessenger(order); // not awaited: the customer never waits for Meta
+
+    await clearCart(req.user._id);
+    return res.status(201).json(order);
   } catch (error) {
     console.error('Checkout error:', error);
     res.status(500).json({ message: 'Server error' });
@@ -265,6 +237,7 @@ const verifyPayment = async (req, res) => {
 
     claimed.stockDeducted = true;
     await claimed.save();
+    sendOrderToMessenger(claimed); // older card orders
     await clearCart(req.user._id);
 
     res.json({ message: 'Payment verified', order: claimed });

@@ -13,16 +13,6 @@ export const productMessage = (product, quantity = 1) => {
   ].join('\n');
 };
 
-export const cartMessage = (items, subtotal, area) =>
-  [
-    'Assalamu Alaikum ME Mart! I want to order:',
-    ...items.map((i, n) => `${n + 1}. ${i.product.name} x ${i.quantity} = ${formatPrice(i.subtotal)}`),
-    '',
-    `Subtotal: ${formatPrice(subtotal)}`,
-    `Delivery (${area.label}): ${formatPrice(area.charge)}`,
-    `Grand Total: ${formatPrice(subtotal + area.charge)}`,
-  ].join('\n');
-
 // Copies without waiting, so the new tab still counts as opened by the click
 const copyText = (text) => {
   const box = document.createElement('textarea');

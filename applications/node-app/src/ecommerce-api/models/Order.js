@@ -14,6 +14,12 @@ const orderSchema = new mongoose.Schema(
     ],
     totalAmount: { type: Number, required: true, min: 0 },
 
+    // Who to deliver to. Not required here, because old orders don't have them:
+    // the checkout controller requires them for every new order.
+    customerName: { type: String, trim: true },
+    phone: { type: String, trim: true },
+    address: { type: String, trim: true },
+
     // totalAmount already includes deliveryCharge. Old orders have no area.
     deliveryArea: { type: String, enum: ['inside_dhaka', 'outside_dhaka'] },
     deliveryCharge: { type: Number, default: 0, min: 0 },
